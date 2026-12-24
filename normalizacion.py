@@ -38,14 +38,15 @@ UNIDADES = {
     "tacita", "tacitas", "grm", "grms", "grs", "lbs", "lb", "gms", "cuña", "cuñas", "cuenco", "cuencos", "dado", "dados",
     "placa", "placas", "pocillo", "pocillos", "bolsita", "bolsitas", "latita", "latitas", "pedacito", "pedacitos",
     "pote", "potes", "tarrina", "tarrinas", "rulo", "rulos", "racimo", "racimos", "manojito", "manojitos",
-    "atado", "atados", "caballito", "caballitos", "toque", "ras",
+    "atado", "atados", "caballito", "caballitos", "toque", "ras", "baya", "bayas", "astilla", "astillas",
+    "hojita", "hojitas", "tajada", "tajadas", "decilitro", "decilitros",
     "plancha", "planchas", "perla", "perlas", "aro", "aros", "botellin", "botellines", "cubilete", "cubiletes",
     "tza", "tzas", "lts", "lt", "lto", "ltrs", "bolita", "bolitas", "cc", "cl", "dl", "ccs", "kgr", "kgrs", "cucharon", "cucharones", "brick", "bricks", "brik", "cubico", "cubicos", "bote", "botes", "docenas", "anillo", "anillos", "planta", "plantas", "ram", "bar",
 }
 
 UNIDADES_DEBILES = {"filete", "filetes"}
 
-CUCHARAS = {"cucharilla", "cucharillas", "cuchara", "cucharas", "cchta", "cchtas", "cucharada", "cucharadas", "cucharadita", "cucharaditas", "cda", "cdas", "cdta", "cdtas"}
+CUCHARAS = {"cucharita", "cucharitas", "cucharilla", "cucharillas", "cuchara", "cucharas", "cchta", "cchtas", "cucharada", "cucharadas", "cucharadita", "cucharaditas", "cda", "cdas", "cdta", "cdtas"}
 CALIFICADORES_CUCHARA = {
     "postre", "cafe", "sopera", "soperas", "rasa", "rasas", "colmada", "colmadas", "grande", "grandes", "pequena", "pequenas",
 }
@@ -95,7 +96,7 @@ IGNORAR_PALABRA = {
     "pero", "aunque", "nota", "notas", "opcional", "opcionales", "ver", "si", "gusto",
     "necesario", "necesaria", "cantidad", "persona", "personas", "racion", "raciones", "etc", "receta", "ponle",
     "tipo", "ingrediente", "acompanamiento", "puede", "separado", "separados", "separada", "separadas", "desgranado",
-    "remojado", "despepitado", "deshuesada", "deshuesado", "preparado", "instantaneo", "soluble", "color", "amargo",
+    "remojado", "despepitado", "deshuesada", "deshuesado", "deshuesadas", "deshuesados", "decoracion", "tambien", "ingredientes", "desmechado", "desmechada", "semilla", "semillas", "tronquito", "tronquitos", "preparado", "instantaneo", "soluble", "color", "amargo",
     "picante", "blanco", "blanca", "rojo", "roja", "negro", "negra", "grande", "grandes", "pequeno", "pequena", "ligeramente",
 }
 
@@ -104,7 +105,7 @@ SINGULARES_FIJOS = {"res", "anis", "cuscus", "mas", "gas", "tres", "pan", "hummu
 GENERICOS_OBLIGATORIOS = {
     "caldo", "salsa", "crema", "fecula", "polvo", "mezcla", "condimento", "humo", "sirop", "jarabe",
     "sazonador", "esencia", "extracto", "aroma", "dulce", "hueso", "alita", "ala", "higado", "higadito",
-    "grasa", "miga", "copo", "orejon", "relleno", "fondo", "sofrito", "masa", "aromatizante", "concentrado", "base", "pipa", "chip",
+    "grasa", "miga", "copo", "orejon", "relleno", "fondo", "sofrito", "masa", "aromatizante", "concentrado", "base", "pipa", "chip", "refresco",
 }
 CORTES = {
     "lomo", "solomillo", "costilla", "muslo", "contramuslo", "pechuga", "chuleta", "falda", "nalga",
@@ -116,7 +117,7 @@ GENERICOS_OPCIONALES = {"tortilla", "queso", "pasta", "seta"}
 
 ANIMALES = {
     "pollo", "gallina", "pavo", "pato", "oca", "codorniz", "perdiz", "ave", "ternera", "vaca", "buey", "res",
-    "cerdo", "puerco", "cochinillo", "lechon", "cordero", "cabrito", "cabra", "conejo", "liebre", "jabali",
+    "cerdo", "puerco", "chancho", "cochino", "cochinillo", "lechon", "cordero", "cabrito", "cabra", "conejo", "liebre", "jabali",
     "ciervo", "venado", "caballo", "atun", "salmon", "bacalao", "merluza", "rape", "bonito", "lubina",
     "dorada", "trucha", "pulpo", "calamar", "sepia", "cangrejo", "langosta", "bogavante", "gamba",
 }
@@ -127,7 +128,7 @@ UTENSILIOS = {
     "charola", "molde", "licuadora", "procesador", "aluminio", "servilleta",
     "toalla", "brocheta", "brochetas", "vidrio", "bandeja", "cacerola",
     "tazon", "recipiente", "comal", "batidora", "colador", "rosticero",
-    "cuchara", "tenedor", "horno", "tapa", "pinza", "pinzas", "espatula", "huevera",
+    "cuchara", "tenedor", "cazo", "cuenco", "horno", "tapa", "pinza", "pinzas", "espatula", "huevera",
 }
 
 BASICOS = {"sal", "pimienta", "agua", "aceite"}
@@ -305,7 +306,7 @@ def quitar_cantidad(tokens):
             tokens.pop(0)
         elif not t or RE_NUMERO.match(t) or t in UNIDADES or t in RELLENO:
             tokens.pop(0)
-        elif tras_cuchara and t in CALIFICADORES_CUCHARA:
+        elif tras_cuchara and t in CALIFICADORES_CUCHARA and not (t == "cafe" and _token_limpio(tokens[1]) in ("soluble", "instantaneo", "molido")):
             tokens.pop(0)
         else:
             break
@@ -338,7 +339,7 @@ def _sin_plural(texto):
 
 
 def _compuesto(tokens):
-    frase = _sin_plural(clave(" ".join(tokens)))
+    frase = _sin_plural(clave(" ".join(t.strip(".,;:") for t in tokens)))
     for compuesto_clave, compuesto in COMPUESTOS_CLAVE:
         ck = _sin_plural(compuesto_clave)
         if frase == ck or frase.startswith(ck + " "):
@@ -454,6 +455,7 @@ def analizar_linea(linea):
         if 0 < len(izq) <= 2 and 0 < len(der) <= 2:
             grupos = [izq, der]
     palabras = []
+    ignorados = 0
     for grupo in grupos:
         grupo = quitar_prefijos(quitar_cantidad(grupo))
         if not grupo:
@@ -466,10 +468,11 @@ def analizar_linea(linea):
         if palabra is None or len(palabra) < 3:
             return "fallo", []
         if clave(palabra) in UTENSILIOS or clave(palabra) in IGNORAR_PALABRA or clave(palabra) in UNIDADES_FUERTES or clave(palabra).endswith("mente"):
-            return "ignorar", []
+            ignorados += 1
+            continue
         palabras.append(palabra)
     if not palabras:
-        return "fallo", []
+        return ("ignorar" if ignorados else "fallo"), []
     return "ok", palabras
 
 
@@ -500,7 +503,7 @@ def canonico(palabra, vocabulario=None):
         nombre = palabra
         if clave(nombre) not in SINONIMOS and " de " in nombre:
             cabeza, _, resto = nombre.partition(" de ")
-            if clave(resto) in SINONIMOS:
+            if clave(resto) in SINONIMOS and clave(resto) in ANIMALES:
                 nombre = cabeza + " de " + SINONIMOS[clave(resto)]
     else:
         nombre = singular(palabra, vocabulario)

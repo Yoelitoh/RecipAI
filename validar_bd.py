@@ -111,6 +111,12 @@ def main():
     if sospechosos:
         grave("%d ingredientes con aspecto de ruido (medidas, numeros, simbolos): %s" % (
             len(sospechosos), ", ".join("%s (%d)" % s for s in sospechosos[:15])))
+    repetidos = [
+        n for _, n, _ in nombres
+        if len([w for w in clave(n).split() if w not in ("de", "del", "la", "el", "en", "con")]) != len(set(w for w in clave(n).split() if w not in ("de", "del", "la", "el", "en", "con")))
+    ]
+    if repetidos:
+        grave("%d ingredientes con palabras repetidas (error de normalizacion): %s" % (len(repetidos), ", ".join(repetidos[:10])))
     sin_normalizar = [n for _, n, _ in nombres if clave(n) in SINONIMOS and clave(SINONIMOS[clave(n)]) != clave(n)]
     if sin_normalizar:
         grave("%d ingredientes con nombre no normalizado al castellano de Espana: %s" % (
