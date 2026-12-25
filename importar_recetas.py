@@ -246,6 +246,12 @@ def procesar(df, args):
                 bloqueos.update(pendientes)
                 descartadas.append((identificador, nombre, "ingrediente no aprobado", " | ".join(pendientes)))
                 continue
+        # los pasos usan harina pero la lista de ingredientes no la incluye
+        usa_harina = re.search(r"\bharina\b", str(fila[c_pasos]), re.IGNORECASE)
+        tiene_harina = any("harina" in clave(n) for n in canonicos_por_receta[i])
+        if usa_harina and not tiene_harina:
+            descartadas.append((identificador, nombre, "falta la harina en los ingredientes", ""))
+            continue
         if len(str(fila[c_pasos]).strip()) < 40:
             descartadas.append((identificador, nombre, "pasos demasiado cortos", ""))
             continue

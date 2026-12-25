@@ -300,7 +300,7 @@ def quitar_cantidad(tokens):
     tokens = list(tokens)
     tras_cuchara = False
     while len(tokens) > 1:
-        t = _token_limpio(tokens[0])
+        t = _token_limpio(tokens[0]).strip("-–—•*·")
         if t in CUCHARAS:
             tras_cuchara = True
             tokens.pop(0)
