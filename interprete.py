@@ -2,6 +2,7 @@
 import difflib
 import getpass
 import os
+import re
 
 import spacy
 
@@ -12,6 +13,23 @@ TIPOS = ["postre", "ensalada", "sopa", "salsa", "bebida"]
 FUERA_DE_TEMA = "Solo puedo ayudarte con recetas. Dime qué ingredientes tienes."
 
 nlp = spacy.load("es_core_news_sm")
+
+# Lo que sigue a estas expresiones NO se puede usar en la receta
+NEGACION = re.compile(
+    r"\b(?:no tengo|no me quedan?|no quiero|no me gustan?|no como|"
+    r"no puedo comer|sin|al[eé]rgic[oa] al?|alergia al?|intolerante al?)\b"
+    r"(.*?)(?=$|[,.;!?]| pero | s[oó]lo | tengo | quiero )")
+
+
+# Palabras de cantidad que nunca cuentan como ingrediente
+IGNORADAS = {"media", "medio", "solo", "bote", "lata", "poco", "kilo", "trozo"}
+
+
+def sonido(palabra):
+    """Cómo suena una palabra, para las faltas b/v, ll/y, s/c/z y la h."""
+    palabra = palabra.replace("v", "b").replace("ll", "y").replace("z", "s")
+    palabra = re.sub(r"c(?=[ei])", "s", palabra)
+    return re.sub(r"(?<!c)h", "", palabra)
 
 
 def singulares(palabra):
@@ -57,6 +75,9 @@ def interpretar(frase, vocabulario):
             nombre = buscar(trozo, vocabulario) if len(trozo) == largo else None
             if nombre:
                 break
+        if texto in IGNORADAS:
+            i += 1
+            continue
         if texto in TIPOS:
             tipo = texto
             i += 1
@@ -64,7 +85,13 @@ def interpretar(frase, vocabulario):
         # corrector: solo palabras con contenido y de 4 letras o más
         if not nombre and token.is_alpha and not token.is_stop and len(texto) >= 4:
             # se prueba también en singular: "huebos" -> "huebo" -> "huevo"
+            # primero, una palabra que suene igual: "poyo" -> "pollo"
+            sonidos = {sonido(c): c for c in vocabulario if c not in IGNORADAS}
             for forma in singulares(texto):
+                if sonido(forma) in sonidos:
+                    nombre = vocabulario[sonidos[sonido(forma)]]
+                    break
+            for forma in [] if nombre else singulares(texto):
                 parecidas = difflib.get_close_matches(
                     forma, vocabulario, n=1, cutoff=0.8)
                 if parecidas:
@@ -77,6 +104,18 @@ def interpretar(frase, vocabulario):
         else:
             i += 1
     return ingredientes, tipo
+
+
+def separar_negados(frase, vocabulario):
+    """Devuelve (frase sin las negaciones, ingredientes negados, si se negó algo)."""
+    frase = frase.lower()
+    trozos = NEGACION.findall(frase)
+    negados = []
+    for trozo in trozos:
+        for nombre in interpretar(trozo, vocabulario)[0]:
+            if nombre not in negados:
+                negados.append(nombre)
+    return NEGACION.sub(" ", frase), negados, bool(trozos)
 
 
 def cargar_ingredientes():
