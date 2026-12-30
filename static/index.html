@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecipAI</title>
+<style>
+  :root { --fondo:#fff; --texto:#1e2f3d; --marca:#2b4459; --verde:#4f7d3f; --suave:#edf2ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --fondo:#14212c; --texto:#e8eee9; --marca:#2b4459; --verde:#8cbc78; --suave:#203342; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100dvh; display:flex; flex-direction:column;
+         font-family:"Trebuchet MS", sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--marca); color:#fff; padding:12px 16px; font-size:1.4rem; font-weight:bold; }
+  main, form { width:100%; max-width:640px; margin:0 auto; padding:12px 16px; }
+  main { flex:1; overflow-y:auto; }
+  .yo, .app { padding:10px 14px; border-radius:14px; margin:8px 0; width:fit-content; max-width:90%; }
+  .yo { background:var(--marca); color:#fff; margin-left:auto; border-bottom-right-radius:2px; }
+  .app { background:var(--suave); border-bottom-left-radius:2px; }
+  h2 { font-size:1rem; color:var(--verde); margin:14px 0 4px; }
+  details { border-bottom:1px solid var(--suave); padding:8px 0; }
+  summary { cursor:pointer; }
+  .falta, .aviso { font-size:.85rem; opacity:.8; }
+  form { display:flex; gap:8px; }
+  input, button { font:inherit; border-radius:8px; border:2px solid var(--marca); padding:10px 12px; }
+  input { flex:1; min-width:0; background:var(--fondo); color:var(--texto); }
+  button { background:var(--marca); color:#fff; }
+</style>
+</head>
+<body>
+<header>RecipAI</header>
+<main id="chat" aria-live="polite">
+  <div class="app">¿Qué tienes en la nevera? Por ejemplo: «tengo huevos y patatas».</div>
+</main>
+<form id="formulario">
+  <input id="frase" maxlength="300" autocomplete="off" aria-label="Tu mensaje">
+  <button>Enviar</button>
+</form>
+<script>
+const chat = document.getElementById("chat");
+let tipo = null;
+
+// textContent evita que el texto del usuario o de la base se ejecute como HTML
+function crear(etiqueta, texto, clase, padre = chat) {
+  const e = document.createElement(etiqueta);
+  e.textContent = texto;
+  if (clase) e.className = clase;
+  padre.appendChild(e);
+  return e;
+}
+
+function listar(titulo, recetas) {
+  if (!recetas || !recetas.length) return;
+  crear("h2", titulo);
+  for (const r of recetas) {
+    const caja = crear("details", "");
+    crear("summary", r.nombre, "", caja);
+    if (r.falta.length) crear("div", "Te falta: " + r.falta.join(", "), "falta", caja);
+    let cargada = false;
+    caja.addEventListener("toggle", async () => {
+      if (!caja.open || cargada) return;
+      cargada = true;
+      try {
+        const res = await fetch("/receta/" + r.id);
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        const ul = crear("ul", "", "", caja);
+        d.ingredientes.forEach(t => crear("li", t, "", ul));
+        const ol = crear("ol", "", "", caja);
+        d.pasos.forEach(t => crear("li", t, "", ol));
+      } catch {
+        cargada = false;
+        crear("div", "No se ha podido cargar la receta.", "falta", caja);
+      }
+    });
+  }
+}
+
+document.getElementById("formulario").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const campo = document.getElementById("frase");
+  const frase = campo.value.trim();
+  if (!frase) return;
+  campo.value = "";
+  const mio = crear("div", frase, "yo");
+  try {
+    const res = await fetch("/recomendacion", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ frase, tipo })
+    });
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    tipo = d.completas ? null : (d.tipo || tipo);
+    crear("div", d.mensaje, "app");
+    if (d.aviso) crear("div", "Si es una alergia, revisa siempre los ingredientes.", "aviso");
+    listar("Puedes hacer ya", d.completas);
+    listar("Aprovechas más comprando algo", d.otras);
+  } catch {
+    crear("div", "No hay respuesta del servidor. Mira la terminal donde corre app.py.", "app");
+  }
+  mio.scrollIntoView({ behavior: "smooth" });
+});
+</script>
+</body>
+</html>
